@@ -146,7 +146,8 @@ function toast(t){var e=document.getElementById("toast");e.textContent=t;e.style
 function last(m){return m.r.length?m.r[m.r.length-1].v:0}
 function prev(m){return m.r.length>1?m.r[m.r.length-2].v:(m.r.length?m.r[0].v:0)}
 function fmt(n){return (Math.round(n*100)/100).toLocaleString("en-US")}
-function render(){
+function byNo(a,b){var x=String(a.no||"").trim(),y=String(b.no||"").trim();if(!x||!y)return (x?0:1)-(y?0:1)||(a.t||0)-(b.t||0);return x.localeCompare(y,"en",{numeric:true})||(a.t||0)-(b.t||0)}
+function render(){M.sort(byNo);
 
 
 
