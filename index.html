@@ -37,6 +37,7 @@ td input{width:90px;padding:5px}
 .inv h3{margin:0 0 10px;text-align:center;font-size:1.1rem}
 .ih{display:flex;align-items:center;gap:12px;border-bottom:2px solid #000;padding-bottom:10px;margin-bottom:12px}.ih img{height:72px}.ih b{font-size:1.2rem}
 .inv table{min-width:0;font-size:.85rem}.inv th,.inv td{border:1px solid #999;color:#000;padding:5px}.inv th{background:#f0f0f0}.inv .tot td{font-weight:700;background:#eee}
+@media(min-width:1000px){body{max-width:1200px}}
 @media print{body{background:#fff;padding:0}body>*:not(#invc){display:none!important}#invc{border:0;padding:0;margin:0}.noprint{display:none!important}.inv{border:0;page-break-after:always}}
 </style>
 </head>
@@ -118,8 +119,8 @@ function sw(){if(!DB)return;clearTimeout(swT);swT=setTimeout(function(){DB.doc("
 function migrate(){try{localStorage.setItem(KEY+"-mig","1")}catch(e){}
 try{JSON.parse(localStorage.getItem(KEY)||"[]").forEach(function(o){addMeter(o)})}catch(e){}
 sw()}
-function startApp(db,ed){DB=db;
-if(!ed)document.getElementById("fee").closest(".card").style.display="none";
+function startApp(db,ed){DB=db;ED=!!ed;
+if(!ed){document.getElementById("fee").closest(".card").style.display="none";document.getElementById("addM").closest(".card").style.display="none"}
 DB.collection("meters").onSnapshot(function(s){
 if(s.empty&&ed&&!mg()&&!(s.metadata&&s.metadata.fromCache)){migrate();return}
 M=s.docs.map(function(d){var x=d.data();x.id=d.id;return x}).sort(function(a,b){return (a.t||0)-(b.t||0)});
@@ -159,17 +160,17 @@ var h="";
 M.forEach(function(m,i){
 
 if(Q&&(m.n+" "+(m.no||"")).toLowerCase().indexOf(Q)<0)return;var dt=document.getElementById("rDate").value,ci=mi(m,dt);var cu=ci>0?m.r[ci]:null,bl=cu?m.r[ci-1].v:last(m),pd=isPaid(m);var c=cons(m),hi=avg>0&&c>2*avg&&c>0,w=mx>0?Math.max(0,c)/mx*100:0;
-h+='<tr class="'+(hi?"hi":"")+'"><td><input data-no="'+i+'" value="'+esc(m.no||"")+'" style="width:80px"></td><td><input data-nm="'+i+'" value="'+esc(m.n)+'" style="width:140px"></td><td>'+fmt(bl)+'</td>'
+h+='<tr class="'+(hi?"hi":"")+'"><td><input data-no="'+i+'" value="'+esc(m.no||"")+'" style="width:80px"'+(ED?'':' readonly')+'></td><td><input data-nm="'+i+'" value="'+esc(m.n)+'" style="width:140px"'+(ED?'':' readonly')+'></td><td>'+fmt(bl)+'</td>'
 +'<td><input type="number" min="0" step="any" data-i="'+i+'" value="'+(RV[m.id]!==undefined?RV[m.id]:(cu?cu.v:""))+'">'+(cu?'<span style="color:#1a9b5a;font-weight:700"> ✓</span>':'')+'</td>'
 +'<td>'+(c<0?"⚠ "+fmt(c):fmt(c))+'</td><td data-c="'+i+'">'+fmt(bill(m))+'</td><td>'+(m.r.length>1?'<button class="g" data-pay="'+i+'" style="'+(pd?'background:#1a9b5a;color:#fff;border-color:#1a9b5a':'color:var(--bad)')+'">'+(pd?'✓ مدفوع':'غير مدفوع')+'</button>':'—')+'</td>'
 +'<td><div class="bar"><i style="width:'+w+'%"></i></div></td>'
-+'<td><button class="g" style="color:var(--ac)" data-v="'+i+'">فاتورة</button> <button class="g" data-rp="'+i+'" title="استبدال العداد">⟲</button></td><td><button class="g" data-d="'+i+'">حذف</button></td></tr>';
++'<td><button class="g" style="color:var(--ac)" data-v="'+i+'">فاتورة</button> '+(ED?'<button class="g" data-rp="'+i+'" title="استبدال العداد">⟲</button>':'')+'</td><td>'+(ED?'<button class="g" data-d="'+i+'">حذف</button>':'')+'</td></tr>';
 });
 document.getElementById("tb").innerHTML=h||'<tr><td colspan="10">لا توجد عدادات بعد. أضف أول عدّاد من الأعلى.</td></tr>';
 }
 document.getElementById("rDate").value=new Date().toISOString().slice(0,10);
 document.getElementById("addM").onclick=function(){
-var n=document.getElementById("mName").value.trim();if(!n)return;
+if(!ED)return;var n=document.getElementById("mName").value.trim();if(!n)return;
 var v=parseFloat(document.getElementById("mInit").value)||0,d=document.getElementById("rDate").value;
 addMeter({n:n,no:document.getElementById("mNo").value.trim(),r:[{d:d,v:v}]});
 document.getElementById("mName").value="";document.getElementById("mNo").value="";save();render();
@@ -184,10 +185,10 @@ M.forEach(function(m){var v=RV[m.id];if(v===undefined||v===""||isNaN(parseFloat(
 save();render();
 };
 document.getElementById("tb").onclick=function(e){
-var i=e.target.dataset&&e.target.dataset.d;if(e.target.dataset&&e.target.dataset.v!==undefined){showInv([+e.target.dataset.v]);return}if(e.target.dataset&&e.target.dataset.pay!==undefined){togglePay(M[+e.target.dataset.pay]);render();return}if(e.target.dataset&&e.target.dataset.rp!==undefined){replMeter(M[+e.target.dataset.rp]);return}
-if(i!==undefined&&i!==""){var b=e.target;if(b.dataset.s){var dm=M.splice(+i,1)[0];rm(dm);delete RV[dm.id];render()}else{b.dataset.s="1";b.textContent="اضغط للتأكيد";setTimeout(function(){b.dataset.s="";b.textContent="حذف"},3000)}}
+var i=e.target.dataset&&e.target.dataset.d;if(e.target.dataset&&e.target.dataset.v!==undefined){showInv([+e.target.dataset.v]);return}if(e.target.dataset&&e.target.dataset.pay!==undefined){togglePay(M[+e.target.dataset.pay]);render();return}if(ED&&e.target.dataset&&e.target.dataset.rp!==undefined){replMeter(M[+e.target.dataset.rp]);return}
+if(ED&&i!==undefined&&i!==""){var b=e.target;if(b.dataset.s){var dm=M.splice(+i,1)[0];rm(dm);delete RV[dm.id];render()}else{b.dataset.s="1";b.textContent="اضغط للتأكيد";setTimeout(function(){b.dataset.s="";b.textContent="حذف"},3000)}}
 };
-var F=0,Q="",RV={},DB=null,US=null,SEQ=0,PEND=0,Z={};
+var F=0,Q="",RV={},DB=null,US=null,SEQ=0,PEND=0,Z={},ED=false;
 function isPaid(m){var n=m.r.length;if(n<2)return false;var k=(m.r[n-1].d||"").slice(0,7);return !!(m.p&&m.p[k])}
 function togglePay(m){var n=m.r.length;if(n<2)return;var k=(m.r[n-1].d||"").slice(0,7);m.p=m.p||{};if(m.p[k])delete m.p[k];else m.p[k]=new Date().toISOString().slice(0,10);wr(m)}
 function brk(c,key){var z=key&&Z[key],TT=z?z.T:T,o=[],lo=0;for(var i=0;i<TT.length&&c>lo;i++){var hi=TT[i].u==null?Infinity:TT[i].u,q=Math.min(c,hi)-lo;if(q>0)o.push({a:lo,b:hi,q:q,p:TT[i].p});lo=hi}return o}
@@ -259,28 +260,28 @@ document.getElementById("tiers").innerHTML=h}
 document.getElementById("tiers").oninput=function(e){var d=e.target.dataset,v=parseFloat(e.target.value)||0;
 if(d.u!==undefined){T[+d.u].u=v;var s=document.querySelector('[data-f="'+(+d.u+1)+'"]');if(s)s.textContent="من "+fmt(v)}else if(d.p!==undefined)T[+d.p].p=v;
 upd()};
-document.getElementById("tiers").onclick=function(e){var i=e.target.dataset.x;if(i===undefined)return;T.splice(+i,1);T[T.length-1].u=null;drawT();upd()};
-document.getElementById("addT").onclick=function(){var n=T.length,pu=n>1?T[n-2].u:0;T[n-1].u=pu+10;T.push({u:null,p:T[n-1].p});drawT();upd()};
+document.getElementById("tiers").onclick=function(e){if(!ED)return;var i=e.target.dataset.x;if(i===undefined)return;T.splice(+i,1);T[T.length-1].u=null;drawT();upd()};
+document.getElementById("addT").onclick=function(){if(!ED)return;var n=T.length,pu=n>1?T[n-2].u:0;T[n-1].u=pu+10;T.push({u:null,p:T[n-1].p});drawT();upd()};
 
 
 document.getElementById("tb").oninput=function(e){if(e.target.dataset.i!==undefined){var mm=M[+e.target.dataset.i];RV[mm.id]=e.target.value;var w=chk(mm,parseFloat(e.target.value));e.target.style.outline=w?"2px solid #c0392b":"";e.target.title=w}};
 document.getElementById("q").oninput=function(){Q=this.value.trim().toLowerCase();render()};
-document.getElementById("addB").onclick=function(){var d=document.getElementById("rDate").value,n=0;
+document.getElementById("addB").onclick=function(){if(!ED)return;var d=document.getElementById("rDate").value,n=0;
 document.getElementById("bulk").value.split("\n").forEach(function(l){var p=l.split(/\t|;|،|,/).map(function(x){return x.trim()});
 if(!p[0]&&!p[1])return;addMeter({no:p[0]||"",n:p[1]||p[0],r:[{d:d,v:parseFloat(p[2])||0}]});n++});
 document.getElementById("bulk").value="";save();render();this.textContent="تمت إضافة "+n+" عداد"};
-document.getElementById("tb").onchange=function(e){var d=e.target.dataset;if(d.nm!==undefined){M[+d.nm].n=e.target.value.trim();wr(M[+d.nm])}else if(d.no!==undefined){M[+d.no].no=e.target.value.trim();wr(M[+d.no])}};
+document.getElementById("tb").onchange=function(e){if(!ED)return;var d=e.target.dataset;if(d.nm!==undefined){M[+d.nm].n=e.target.value.trim();wr(M[+d.nm])}else if(d.no!==undefined){M[+d.no].no=e.target.value.trim();wr(M[+d.no])}};
 document.getElementById("allInv").onclick=function(){showInv(M.map(function(m,i){return i}))};
 document.getElementById("rep").onclick=showRep;document.getElementById("repY").onclick=showYear;document.getElementById("repA").onclick=showArr;document.getElementById("xl").onclick=expX;
 document.getElementById("cm").value=(document.getElementById("rDate").value||"").slice(0,7);
-document.getElementById("cmb").onclick=function(){var q=document.getElementById("cm").value,b=this;if(!q)return;
+document.getElementById("cmb").onclick=function(){if(!ED)return;var q=document.getElementById("cm").value,b=this;if(!q)return;
 if(!b.dataset.s){b.dataset.s="1";b.textContent="اضغط للتأكيد";setTimeout(function(){b.dataset.s="";b.textContent="إقفال الشهر"},3000);return}
 b.dataset.s="";b.textContent="إقفال الشهر";var miss=M.filter(function(m){return mlist(m).indexOf(q)<0}).length;
 Z[q]={T:JSON.parse(JSON.stringify(T)),F:F};sw();drawZ();render();toast("🔒 تم إقفال "+q+(miss?" (تنبيه: "+miss+" عداد بلا قراءة في هذا الشهر)":""))};
-document.getElementById("zl").onclick=function(e){var q=e.target.dataset.uz;if(q){delete Z[q];sw();drawZ();render();toast("تم إلغاء إقفال "+q)}};document.getElementById("yr").value=(document.getElementById("rDate").value||"").slice(0,4);document.getElementById("saveR2").onclick=document.getElementById("saveR").onclick;document.getElementById("rDate").onchange=render;
+document.getElementById("zl").onclick=function(e){if(!ED)return;var q=e.target.dataset.uz;if(q){delete Z[q];sw();drawZ();render();toast("تم إلغاء إقفال "+q)}};document.getElementById("yr").value=(document.getElementById("rDate").value||"").slice(0,4);document.getElementById("saveR2").onclick=document.getElementById("saveR").onclick;document.getElementById("rDate").onchange=render;
 document.getElementById("tb").addEventListener("focusout",function(){if(PEND){PEND=0;setTimeout(render,0)}});
 document.getElementById("prt").onclick=printInv;
-document.getElementById("fee").oninput=function(){F=parseFloat(this.value)||0;try{localStorage.setItem(KEY+"-f",F)}catch(e){}upd()};
+document.getElementById("fee").oninput=function(){if(!ED)return;F=parseFloat(this.value)||0;try{localStorage.setItem(KEY+"-f",F)}catch(e){}upd()};
 load();M.forEach(function(m,i){if(!m.id)m.id="x"+i});document.getElementById("fee").value=F;drawT();drawZ();render();
 (function(){var s=document.getElementById("sp");document.getElementById("spi").src=ORG.logo;document.getElementById("lgi").src=ORG.logo;document.getElementById("spn").textContent=ORG.name;document.getElementById("spf").textContent=ORG.fr||"";setTimeout(function(){s.style.opacity="0";setTimeout(function(){s.style.display="none"},450)},1600)})();
 </script>
